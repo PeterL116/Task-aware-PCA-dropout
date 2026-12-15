@@ -1,0 +1,2 @@
+from .iwildcam_template import iwildcam_template
+from .domainnet_template import domainnet_template

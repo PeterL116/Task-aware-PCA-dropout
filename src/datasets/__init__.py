@@ -1,0 +1,2 @@
+from .iwildcam import IWildCamIDVal, IWildCamID, IWildCamOOD, IWildCamIDNonEmpty, IWildCamOODNonEmpty, IWildCam
+from .domainnet import DomainNetRealTrain, DomainNetRealTest, DomainNetSketch, DomainNetInfograph, DomainNetPainting, DomainNetClipart
