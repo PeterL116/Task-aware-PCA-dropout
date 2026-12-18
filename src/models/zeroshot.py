@@ -15,37 +15,40 @@ from src.models.modeling import ClassificationHead, CLIPEncoder, ImageClassifier
 from src.models.eval import evaluate
 
 
-def get_zeroshot_classifier(args, clip_model):
+def get_zeroshot_classifier(args, clip_model, *, classnames=None):
     assert args.template is not None
     assert args.train_dataset is not None
     template = getattr(templates, args.template)
     logit_scale = clip_model.logit_scale
 
-    few_shot_data_list = ["ImageNetKShot", "PatchCamelyonVal"]
-    dataset_class = getattr(datasets, args.train_dataset)
-    if args.train_dataset in few_shot_data_list:
-        # assert args.k != None
-        # assert args.k != 0
-        print(f"Doing {args.k} shot classification")
-        dataset = dataset_class(None,
-                                location=args.data_location,
-                                batch_size=args.batch_size,
-                                k=args.k)
-    else:
-        if issubclass(dataset_class, DomainNet):
-            dataset = dataset_class(args, None)
-
-        else:
+    if classnames is None:
+        few_shot_data_list = ["ImageNetKShot", "PatchCamelyonVal"]
+        dataset_class = getattr(datasets, args.train_dataset)
+        if args.train_dataset in few_shot_data_list:
+            print(f"Doing {args.k} shot classification")
             dataset = dataset_class(None,
                                     location=args.data_location,
-                                    batch_size=args.batch_size)
+                                    batch_size=args.batch_size,
+                                    k=args.k)
+        else:
+            if issubclass(dataset_class, DomainNet):
+                dataset = dataset_class(args, None)
+            else:
+                dataset = dataset_class(None,
+                                        location=args.data_location,
+                                        batch_size=args.batch_size)
+        classnames = dataset.classnames
+    else:
+        classnames = list(classnames)
+        if not classnames or any(not isinstance(name, str) or not name for name in classnames):
+            raise ValueError("显式 classnames 必须是非空字符串列表。")
     device = args.device
     clip_model.eval()
     clip_model.to(device)
 
     with torch.no_grad():
         zeroshot_weights = []
-        for classname in tqdm(dataset.classnames):
+        for classname in tqdm(classnames):
             texts = []
             for t in template:
                 texts.append(t(classname))
